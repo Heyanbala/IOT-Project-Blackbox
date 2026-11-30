@@ -32,7 +32,33 @@ typedef struct {
 TelemetryPacket pkt; 
 
 /* ========== ENCRYPTION KEYS ========== */
-#include "secrets.h" // defines PMK_KEY and LMK_KEY (kept out of Git - see secrets_example.h)
+// ⚠️ DUMMY KEYS – for demonstration only. Replace them with your own before using this project.
+//
+// ESP-NOW encryption uses AES-128, so each key is 16 bytes (128 bits), written as 16 hex values.
+//  - PMK (Primary Master Key): set once with esp_now_set_pmk(). It is used to encrypt the LMK.
+//  - LMK (Local Master Key):   set per peer in peer.lmk. It encrypts the actual data packets
+//                              sent between this sender and the receiver.
+// Without encryption, anyone nearby with an ESP32 could read the drone's telemetry.
+// With it, only a board that has the same keys can decrypt the data.
+//
+// How to set your own keys:
+//  1. Make up 16 random bytes for each key (e.g. use a random hex generator).
+//  2. Use EXACTLY the same PMK and LMK in both sender.ino and receiver.ino,
+//     otherwise the receiver will not be able to read the packets.
+//  3. Do not upload your real keys to a public repository.
+uint8_t PMK_KEY[16] = {
+  0x01,0x02,0x03,0x04,
+  0x05,0x06,0x07,0x08,
+  0x09,0x0A,0x0B,0x0C,
+  0x0D,0x0E,0x0F,0x10
+};
+
+uint8_t LMK_KEY[16] = {
+  0x11,0x12,0x13,0x14,
+  0x15,0x16,0x17,0x18,
+  0x19,0x1A,0x1B,0x1C,
+  0x1D,0x1E,0x1F,0x20
+};
 
 uint8_t SENDER_MAC[] = { 0x00, 0x4B, 0x12, 0xF1, 0xAF, 0x98 };   // Sender's MAC address
 

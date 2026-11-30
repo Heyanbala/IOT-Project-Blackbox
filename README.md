@@ -46,9 +46,10 @@ Each board needs to know the other's MAC address:
 - In `receiver.ino`, set `SENDER_MAC` to the **sender's** MAC.
 
 ### 3. Encryption keys
-The ESP-NOW encryption keys are kept out of Git. In **both** `firmware/sender/` and `firmware/receiver/`:
-1. Copy `secrets_example.h` to `secrets.h`.
-2. Fill in your 16-byte `PMK_KEY` and `LMK_KEY` – they must be **identical** on both boards.
+Both sketches contain **dummy** ESP-NOW encryption keys (`PMK_KEY` and `LMK_KEY`) with comments explaining them. Before flying:
+1. Replace them with your own 16 random bytes for each key.
+2. Use **exactly the same** keys in `sender.ino` and `receiver.ino`.
+3. Don't upload your real keys to a public repository.
 
 ### 4. Upload and run
 1. Upload `receiver.ino` to one ESP32 and `sender.ino` to the other.

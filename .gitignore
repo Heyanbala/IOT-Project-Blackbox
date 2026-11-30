@@ -1,0 +1,17 @@
+# Real ESP-NOW encryption keys - never upload these
+secrets.h
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Arduino / PlatformIO build output
+build/
+.pio/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -22,12 +22,15 @@ while True:
         if not line:
             continue
 
-        # Expect: ROLL:x,PITCH:y,YAW:z,...
+        # Receiver sends: roll,pitch,yaw,ax,ay,az,...
+        # (older receivers sent ROLL:x,PITCH:y,YAW:z - both formats work)
         parts = line.split(",")
+        if len(parts) < 3:
+            continue  # skip start-up messages like "ESP-NOW receiver ready"
 
-        roll  = float(parts[0].split(":")[1])
-        pitch = float(parts[1].split(":")[1])
-        yaw   = float(parts[2].split(":")[1])
+        roll  = float(parts[0].split(":")[-1])
+        pitch = float(parts[1].split(":")[-1])
+        yaw   = float(parts[2].split(":")[-1])
 
         # Convert to radians
         roll  = math.radians(roll)
@@ -43,5 +46,7 @@ while True:
         cube.rotate(angle=pitch, axis=y_axis)
         cube.rotate(angle=roll,  axis=x_axis)
 
+    except ValueError:
+        continue  # ignore lines that aren't numbers (e.g. "Invalid packet size")
     except Exception as e:
-        pass
+        print("Error:", e)

@@ -59,8 +59,6 @@ python cube.py
 ```
 Change `COM6` in `cube.py` to your receiver's serial port.
 
-> ⚠️ **Note:** `cube.py` expects lines like `ROLL:x,PITCH:y,YAW:z` (the format from an earlier receiver version). The current receiver prints plain comma-separated values, so the viewer needs a small update to read them.
-
 ## Known limitations
 - **Yaw drifts over time** – the complementary filter only corrects roll and pitch; the magnetometer is not yet used for yaw.
 - A Madgwick filter was tried in an earlier version (see the commit history) – a future version could bring back full 9-axis fusion for stable yaw.

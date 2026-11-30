@@ -1,10 +1,9 @@
 /*---------------------------------------------------------
 * Project: ESP-NOW receiver
 * Author: HEYAN BALASUBRAMANIAM
-* Date: 2026-02-01
+* Date: 2026-10-15
 * Description: This is a sender program for ESP-NOW communication.
 * It receives data from the receiver. 
-
 *---------------------------------------------------------*/
 
 #include <WiFi.h>  // WiFi library

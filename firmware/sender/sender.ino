@@ -1,9 +1,10 @@
 /*---------------------------------------------------------
 * Project: ESP-NOW sender
-* Author: https://github.com/takaxing/M5StickC_ESP_NOW
-* Date: 2026-02-01
+* Author: HEYAN BALASUBRAMANIAM
+* Date: 2026-10-12
 * Description: This is a sender program for ESP-NOW communication.
 * It sends data to the receiver. 
+---->peer.encrypt = false; // this line need to checkin the end.
 *---------------------------------------------------------*/
 
 
@@ -39,7 +40,7 @@ typedef struct {
 } TelemetryPacket ;
 
 /* ========== VARIABLES ========== */
-MPU9250_asukiaaa mpu; // MPU9250 object is created
+MPU9250_asukiaaa mpu;
 Adafruit_BMP280 bmp;
 TelemetryPacket pkt;
 
@@ -60,11 +61,15 @@ float gzBias = 0.0f;
 
 unsigned long lastMicros = 0;
 const float alpha = 0.98f;
+/* ========== ENCRYPTION KEYS ========== */
+#include "secrets.h" // defines PMK_KEY and LMK_KEY (kept out of Git - see secrets_example.h)
 
 /* ========== ESP-NOW CALLBACK FUNCTIONS ========== */
 void onSend(const wifi_tx_info_t *info, esp_now_send_status_t status) {
   Serial.println(status == ESP_NOW_SEND_SUCCESS ? "TX OK" : "TX FAIL"); // proofcheck:if the data is sent successfull it will print "TX OK" otherwise it will print "TX FAIL".
 }
+
+
 
 /* ========== CALIBRATION FUNCTIONS ========== */
 void calibrateGyro() {
@@ -140,17 +145,21 @@ void setup() {
     Serial.println("ESP-NOW init failed"); // proofcheck:if the ESP-NOW initialization is failed it will print "ESP-NOW init failed". and get stopped.
     return;
   }
+  /* ---- Set Primary Master Key ---- */
+esp_now_set_pmk(PMK_KEY);
+Serial.println("ESP-NOW initialized successfully"); // proofcheck:if the ESP-NOW is initialized successfully it will print "ESP-NOW initialized successfully".
 
   esp_now_register_send_cb(onSend);  
 
   esp_now_peer_info_t peer = {};
-  memcpy(peer.peer_addr, MASTER_MAC, 6);
+  memcpy(peer.peer_addr, MASTER_MAC, 6);// channel 6 is used for the communication between the sender and the receiver. because it is a common channel that is not used by WiFi. moreover it has a good range and stability for ESP-NOW communication.
   peer.channel = ESPNOW_CHANNEL;
-  peer.encrypt = false;
+  peer.encrypt = true; // encryption is not used in this example for eacy of understanding. but i will try it later.
+  memcpy(peer.lmk, LMK_KEY, 16); // to set the LMK key for the peer.
   esp_now_add_peer(&peer);
 
   lastMicros = micros();
-  Serial.println("Sensor node ready");
+  Serial.println("Sensor node ready"); // proofcheck: if the sensor node is ready.
 }
 
 /* ========== LOOP FUNCTION ========== */
@@ -161,6 +170,7 @@ void loop() {
   lastMicros = now;
 
   /* ---- Update sensors ---- */
+  // to update the sensor readings. because the MPU9250 library does not have a function to read all the sensors at once. so we need to call the update function for each sensor separately.
   mpu.accelUpdate();
   mpu.gyroUpdate();
   mpu.magUpdate();
@@ -174,21 +184,27 @@ void loop() {
   float gz = mpu.gyroZ() - gzBias;
 
   /* ---- Normalize accel ---- */
+  // to normalize the acceleration values because it is not 1g. moreover it is used to calculate the roll and pitch angles while calibrating the initial attitude. because the roll and pitch angles are calculated based on the gravity vector. so we need to normalize the acceleration values to get the correct angles.
   float norm = sqrt(ax*ax + ay*ay + az*az);
   ax /= norm;
   ay /= norm;
   az /= norm;
 
   /* ---- Accel angles ---- */
+  // to calculate the roll and pitch angles based on the acceleration values. because the roll and pitch angles are calculated based on the gravity vector. so we can use the acceleration values to calculate the angles. moreover it is used in the complementary filter to fuse the gyro and accel data together.
   float accRoll  = atan2(ay, az) * RAD_TO_DEG;
   float accPitch = atan2(-ax, sqrt(ay*ay + az*az)) * RAD_TO_DEG;
 
   /* ---- Integrate gyro ---- */
+  // to integrate the gyro readings to get the angles. because the gyro readings are in degrees per second. so we need to multiply it by the time step to get the angles in degrees. moreover it is used in the complementary filter to fuse the gyro and accel data together.
   gyroAngleX += gx * dt;
   gyroAngleY += gy * dt;
   gyroAngleZ += gz * dt;
 
   /* ---- Complementary filter ---- */
+  // to fuse the gyro and accel data together. because the gyro data is good for short-term measurements but it drifts over time. while the accel data is good for long-term measurements but it is noisy. so we can use a complementary filter to combine the strengths of both sensors. moreover it is used to get a more stable and accurate estimation of the roll and pitch angles.
+  // but tis one alos not perfect because it is a simple complementary filter. it does not take into account the magnetometer data for yaw estimation. so the yaw angle will drift over time. moreover it does not use a more advanced sensor fusion algorithm like a Kalman filter or a Madgwick filter. so the angles may not be very accurate. but it is good enough for demonstration purposes.
+  // I need to chect later on the more advanced sensor fusion algorithms to get a better estimation of the angles. moreover i will try to use the magnetometer data to get a better estimation of the yaw angle. because the magnetometer data can be used to correct the yaw drift caused by the gyro. so it can improve the overall accuracy of the orientation estimation.
   gyroAngleX = alpha * gyroAngleX + (1.0f - alpha) * accRoll;
   gyroAngleY = alpha * gyroAngleY + (1.0f - alpha) * accPitch;
 
@@ -197,10 +213,12 @@ void loop() {
   yaw   = gyroAngleZ;
 
   /* ---- Fill telemetry ---- */
+  // to fill the telemetry packet with the sensor data. because we need to send the sensor data to the receiver. so we need to fill the telemetry packet with the data before sending it. moreover it is used to organize the data in a structured way. so it is easier to send and receive the data between the sender and the receiver.
   pkt.t_ms = millis();
 
   pkt.ax = mpu.accelX();
   pkt.ay = mpu.accelY();
+  
   pkt.az = mpu.accelZ();
 
   pkt.gx = gx;
